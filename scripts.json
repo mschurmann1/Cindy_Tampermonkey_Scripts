@@ -12,5 +12,29 @@
       "Click Load JSON, then Fill This Student. Turn on auto fill on next student to fill each student as you move through the list."
     ],
     "note": "With the paper comment ticked, the script reads each student's own posts to tell which paper they chose (Social Services, Partnership After Prison, Social Media, Child Welfare or HIV/AIDS) and adds that paper's comment after the greeting. If it can't tell, the fill report says so and no paper comment is added."
+  },
+  {
+    "file": "ancora-math.user.js",
+    "name": "ANCORA Math",
+    "runs": "Canvas SpeedGrader in MTH1101 courses, on the Learning Unit Discussion Questions.",
+    "summary": "Adds Full Credit, One Response, No Response, One Response Late, No Response Late and Same Day buttons. Each opens a panel with the Discussion Forum Rubric and comments filled in for that Learning Unit, signed Professor Roberts.",
+    "steps": [
+      "Open SpeedGrader for a Learning Unit discussion in MTH1101.",
+      "Click the button that matches the student's posts.",
+      "Review the panel and type the First Post comment, which is left blank on purpose.",
+      "Click Submit to save. Nothing is saved until you do."
+    ]
+  },
+  {
+    "file": "ancora-stats.user.js",
+    "name": "ANCORA Stats",
+    "runs": "Canvas SpeedGrader in MTH3305 courses, on the Learning Unit Discussion Questions.",
+    "summary": "Adds Full Credit, One Response, No Response, One Response Late, No Response Late and Same Day buttons. Each opens a panel with the Discussion Forum Rubric and comments filled in for that Learning Unit, signed Professor Roberts.",
+    "steps": [
+      "Open SpeedGrader for a Learning Unit discussion in MTH3305.",
+      "Click the button that matches the student's posts.",
+      "Review the panel and type the First Post comment, which is left blank on purpose.",
+      "Click Submit to save. Nothing is saved until you do."
+    ]
   }
 ]
