@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cindy's Tampermonkey Scripts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --ink:#17202B; --muted:#5A6676; --line:#D6DCE4;
+  --navy:#0C2340; --orange:#E5541C; --orange-soft:#FDEDE5; --flag:#9A5B00; --flag-bg:#FFF4D6; --ok:#1D6B45;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E151D; --surface:#16202B; --ink:#E6EBF1; --muted:#9AA6B5; --line:#2A3847;
+    --navy:#BFD0E6; --orange:#F47A4A; --orange-soft:#3A2419; --flag:#F2C265; --flag-bg:#382C10; --ok:#6FCF9C;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E151D; --surface:#16202B; --ink:#E6EBF1; --muted:#9AA6B5; --line:#2A3847;
+  --navy:#BFD0E6; --orange:#F47A4A; --orange-soft:#3A2419; --flag:#F2C265; --flag-bg:#382C10; --ok:#6FCF9C;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+.back{display:inline-block;margin-bottom:14px;color:var(--orange);font-weight:600;text-decoration:none;font-size:.9rem}
+.back:hover{text-decoration:underline}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px;color:var(--navy);font-weight:700;letter-spacing:-0.01em}
+.lede{margin:0 0 18px;color:var(--muted);max-width:70ch}
+h2{font-size:1.1rem;margin:0 0 4px;font-weight:600}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.step > p.hint{margin:0 0 6px;color:var(--muted);font-size:.9rem}
+ol{margin:10px 0 0;padding-left:22px}
+li{margin:10px 0}
+ul{margin:6px 0 0;padding-left:20px}
+ul li{margin:4px 0}
+.ui{font-weight:600;color:var(--navy)}
+a{color:var(--orange)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+figure{margin:10px 0 4px}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.note{margin:0 0 18px;padding:12px 14px;background:var(--flag-bg);color:var(--flag);border-radius:8px;font-size:.9rem}
+.codebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 8px}
+button.primary,a.primary{font:inherit;font-weight:600;font-size:.9rem;padding:9px 16px;border-radius:8px;border:0;background:var(--orange);color:#fff;cursor:pointer;text-decoration:none}
+a.secondary{font-weight:600;font-size:.9rem}
+.copied{color:var(--ok);font-size:.88rem;font-weight:600}
+pre{margin:0;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre}
+.update{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+.update h2{color:var(--navy)}
+.update p.what{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.update ol{margin-top:8px}
+.update li{margin:7px 0}
+.update .jump{margin:14px 0 0}
+.update kbd,.updnote kbd{font:600 .82rem ui-monospace,Consolas,monospace;padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#newscript{scroll-margin-top:16px}
+#newscript:target{box-shadow:0 0 0 3px var(--orange-soft);border-radius:8px}
+.updnote{margin:10px 0 0;padding:10px 12px;background:var(--orange-soft);border-radius:8px;font-size:.88rem}
+.updnote a{font-weight:600}
+.step .jump{margin:10px 0 4px}
+h3.opt{margin:18px 0 6px;font-size:1rem;color:var(--navy)}
+.jump a.reset{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:8px;font-weight:600;text-decoration:none}
+
+.cards{display:grid;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:10px;padding:20px;scroll-margin-top:16px}
+.card:target{box-shadow:0 0 0 3px var(--orange-soft)}
+.card h2{color:var(--navy);font-size:1.2rem;margin:0 0 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.card .vpill{font-size:.78rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.card .where{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.card h3{margin:14px 0 2px;font-size:.92rem}
+.card p{margin:6px 0}
+.card .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:14px}
+.card .actions a.link{font-weight:600;font-size:.9rem}
+.first{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:10px;padding:16px 20px;margin:0 0 18px}
+.first h2{color:var(--navy);margin:0 0 4px}
+.first p{margin:4px 0;font-size:.92rem}
+.first ol{margin-top:6px}
+.first li{margin:6px 0}
+.next{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:16px 20px}
+.next h2{color:var(--navy)}
+@media (max-width:600px){main{padding:20px 14px 48px} h1{font-size:1.4rem}}
+.card ol{margin-top:6px}
+.card .cnote{margin:10px 0 0;padding:10px 12px;background:var(--flag-bg);color:var(--flag);border-radius:8px;font-size:.88rem}
+code{font:600 .85rem ui-monospace,Consolas,monospace}
+.loaderr{padding:14px;background:var(--flag-bg);color:var(--flag);border-radius:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Cindy's Tampermonkey Scripts</h1>
+  <p class="lede">Grading scripts set up for Cindy Roberts. Each one adds buttons to a page you already use and installs with one click.</p>
+
+  <section class="first" aria-labelledby="firstT">
+    <h2 id="firstT">Step 1: Set up Tampermonkey</h2>
+    <p>Tampermonkey is a free browser extension that runs these scripts. It needs to be set up once in each browser you grade in.</p>
+    <p class="jump" style="margin-top:10px"><a class="primary" href="tampermonkey-setup.html">Set up Tampermonkey</a></p>
+  </section>
+
+  <section class="first" aria-labelledby="secondT">
+    <h2 id="secondT">Step 2: Install the scripts you need</h2>
+    <ol>
+      <li>Click a script's <span class="ui">Install</span> button below. A Tampermonkey tab opens showing the script.</li>
+      <li>Click <span class="ui">Install</span> in that tab. If you already have the script, the button says <span class="ui">Update</span> or <span class="ui">Reinstall</span>, and your old copy is replaced.</li>
+      <li>Refresh any pages where you use the script.</li>
+    </ol>
+    <p><strong>Updates are not automatic.</strong> When a new version is posted, click the script's <span class="ui">Install</span> button again. See <a href="#updating">Updating scripts</a> below.</p>
+  </section>
+
+  <div class="cards" id="cards"><p>Loading scripts...</p></div>
+
+  <section class="step" id="updating" aria-labelledby="updT" style="margin-top:18px">
+    <h2 id="updT">Updating scripts</h2>
+    <p>These scripts do not update on their own, so any change you make to them stays put until you install a new version.</p>
+
+    <h3 class="opt">Installing a new version</h3>
+    <ol>
+      <li>Click the script's <span class="ui">Install</span> button on this page.</li>
+      <li>In the Tampermonkey tab, click <span class="ui">Update</span>. It may say <span class="ui">Reinstall</span> if you already have this version.</li>
+      <li>Refresh the page where you use the script.</li>
+    </ol>
+
+    <h3 class="opt">Checking which version you have</h3>
+    <ol>
+      <li>Click the Tampermonkey icon, then <span class="ui">Dashboard</span>.</li>
+      <li>Find the script in the list and look at its <span class="ui">Version</span> column.</li>
+      <li>Compare it with the version shown on the script's card above. If yours is lower, install the new version.</li>
+    </ol>
+
+    <h3 class="opt">If you changed a script yourself</h3>
+    <p class="note" style="margin:8px 0">Installing a new version replaces the whole script. Any change you made in the Tampermonkey editor is erased.</p>
+    <p>Before you install a new version, write down or copy the lines you changed, then make the same changes again after installing. Or ask for the change to be added to the version on this page, so it is kept from then on.</p>
+  </section>
+</main>
+<script>
+/* Cards are built from scripts.json, so adding a script only needs a new entry there */
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+function slug(f){ return f.replace(/\.user\.js$/,''); }
+fetch('scripts.json',{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error(r.status); return r.json(); }).then(list=>{
+  const box=document.getElementById('cards'); box.textContent='';
+  list.forEach(s=>{
+    const id=slug(s.file);
+    const card=el('section','card'); card.id=id; card.setAttribute('aria-labelledby',id+'-t');
+    const h=el('h2'); h.id=id+'-t'; h.appendChild(document.createTextNode(s.name+' '));
+    const pill=el('span','vpill',''); h.appendChild(pill); card.appendChild(h);
+    if(s.runs) card.appendChild(el("p","where","Runs in "+s.runs));
+    if(s.summary) card.appendChild(el('p',null,s.summary));
+    if(s.steps && s.steps.length){ card.appendChild(el('h3',null,'How to use it')); const ol=el('ol'); s.steps.forEach(t=>ol.appendChild(el('li',null,t))); card.appendChild(ol); }
+    if(s.note) card.appendChild(el('p','cnote',s.note));
+    const act=el('div','actions'); const a=el('a','primary','Install '+s.name); a.href=s.file; act.appendChild(a); card.appendChild(act);
+    box.appendChild(card);
+    fetch(s.file,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ const m=t.match(/@version\s+(\S+)/); if(m) pill.textContent='version '+m[1]; else pill.remove(); }).catch(()=>pill.remove());
+  });
+  if(location.hash){ const t=document.getElementById(location.hash.slice(1)); if(t) t.scrollIntoView(); }
+}).catch(()=>{
+  const box=document.getElementById('cards');
+  box.innerHTML='<p class="loaderr">The script list could not be loaded. If you just edited scripts.json, check it for a missing comma or quotation mark.</p>';
+});
+</script>
+</body>
+</html>
