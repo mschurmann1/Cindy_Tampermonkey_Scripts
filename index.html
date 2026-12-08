@@ -92,7 +92,7 @@ code{font:600 .85rem ui-monospace,Consolas,monospace}
 <body>
 <main>
   <h1>Cindy's Tampermonkey Scripts</h1>
-  <p class="lede">Grading scripts set up for Cindy Roberts. Each one adds buttons to a page you already use and installs with one click.</p>
+  <p class="lede">Grading scripts set up for Cindy Roberts. Each one adds buttons to a page you already use, installs with one click and keeps itself up to date.</p>
 
   <section class="first" aria-labelledby="firstT">
     <h2 id="firstT">Step 1: Set up Tampermonkey</h2>
@@ -107,32 +107,32 @@ code{font:600 .85rem ui-monospace,Consolas,monospace}
       <li>Click <span class="ui">Install</span> in that tab. If you already have the script, the button says <span class="ui">Update</span> or <span class="ui">Reinstall</span>, and your old copy is replaced.</li>
       <li>Refresh any pages where you use the script.</li>
     </ol>
-    <p><strong>Updates are not automatic.</strong> When a new version is posted, click the script's <span class="ui">Install</span> button again. See <a href="#updating">Updating scripts</a> below.</p>
+    <p><strong>Updates are automatic.</strong> Once a script is installed from this page, new versions install on their own. If you change a script yourself, read <a href="#updating">Updating scripts</a> first, because an update replaces your changes.</p>
+    <p><strong>Pasted a script in by hand before?</strong> Install it once from its button below. Tampermonkey replaces the pasted copy, and from then on it updates on its own.</p>
   </section>
 
   <div class="cards" id="cards"><p>Loading scripts...</p></div>
 
   <section class="step" id="updating" aria-labelledby="updT" style="margin-top:18px">
     <h2 id="updT">Updating scripts</h2>
-    <p>These scripts do not update on their own, so any change you make to them stays put until you install a new version.</p>
-
-    <h3 class="opt">Installing a new version</h3>
-    <ol>
-      <li>Click the script's <span class="ui">Install</span> button on this page.</li>
-      <li>In the Tampermonkey tab, click <span class="ui">Update</span>. It may say <span class="ui">Reinstall</span> if you already have this version.</li>
-      <li>Refresh the page where you use the script.</li>
-    </ol>
+    <h3 class="opt">Getting new versions</h3>
+    <p>Tampermonkey checks this page about once a day and installs new versions for you. You don't need to do anything.</p>
+    <p>To update right away, do either of these, then refresh the page where you use the script:</p>
+    <ul>
+      <li>Click the Tampermonkey icon in the browser toolbar, then <span class="ui">Check for userscript updates</span>.</li>
+      <li>Click the script's <span class="ui">Install</span> button on this page, then <span class="ui">Update</span> in the Tampermonkey tab.</li>
+    </ul>
 
     <h3 class="opt">Checking which version you have</h3>
     <ol>
       <li>Click the Tampermonkey icon, then <span class="ui">Dashboard</span>.</li>
       <li>Find the script in the list and look at its <span class="ui">Version</span> column.</li>
-      <li>Compare it with the version shown on the script's card above. If yours is lower, install the new version.</li>
+      <li>Compare it with the version shown on the script's card above. If yours is lower, update it using either option above.</li>
     </ol>
 
     <h3 class="opt">If you changed a script yourself</h3>
-    <p class="note" style="margin:8px 0">Installing a new version replaces the whole script. Any change you made in the Tampermonkey editor is erased.</p>
-    <p>Before you install a new version, write down or copy the lines you changed, then make the same changes again after installing. Or ask for the change to be added to the version on this page, so it is kept from then on.</p>
+    <p class="note" style="margin:8px 0">An update replaces the whole script. Any change you made in the Tampermonkey editor, such as a comment or signature, is erased the next time the script updates.</p>
+    <p>Instead of editing the script, ask for the change so it goes into the version on this page and is kept from then on. If you need to keep your own edits, open the script in the Dashboard, go to its <span class="ui">Settings</span> tab, uncheck <span class="ui">Check for updates</span> and click <span class="ui">Save</span>. Your changes stay, but you no longer get new versions.</p>
   </section>
 </main>
 <script>

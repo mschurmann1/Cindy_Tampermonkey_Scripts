@@ -2,6 +2,8 @@
 // @name         SNHU Brightspace Grader (Cindy)
 // @namespace    mschurmann.snhu.cindy
 // @version      2.7.0
+// @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
+// @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
 // @description  Brightspace evaluation pages (discussions and assignments): walk every student, collect their posts with on time / late flags into one document, then fill the rubric, grade and feedback from a JSON file.
 // @match        https://*/d2l/*
 // @grant        GM_setValue

@@ -3,8 +3,8 @@
 Grading userscripts set up for Cindy Roberts, with a landing page at
 https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/
 
-These scripts have no update lines, so Tampermonkey does not update them on its own.
-To get a new version, click the script's Install button on the landing page again.
+Each script has update lines pointing to this site, so Tampermonkey installs new versions
+on its own about once a day.
 
 ## Files
 
@@ -22,5 +22,11 @@ To get a new version, click the script's Install button on the landing page agai
 
 ## Updating a script
 
-Raise the `@version` number, upload the file with the same name, and let Cindy know to click Install again.
+Raise the `@version` number and upload the file with the same name. Tampermonkey picks it up within about a day.
+New scripts need two lines under `@version` so they update too:
+
+```
+// @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/<file name>
+// @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/<file name>
+```
 Keep the `@name` and `@namespace` lines the same so the new version replaces the old one.
