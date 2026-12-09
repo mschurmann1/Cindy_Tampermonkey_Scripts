@@ -124,18 +124,41 @@ code{font:600 .85rem ui-monospace,Consolas,monospace}
       <li>Copy the matching prompt below, paste it into the chat, and send it.</li>
     </ol>
     <h3 class="opt">Discussion prompt</h3>
-    <div class="prompt"><button type="button" data-copy="p1">Copy</button><pre id="p1">Attached is the discussion export from my Brightspace grader. Grade every student in it with the rubric in the document, following the &quot;Instructions for Claude&quot; section.
+    <div class="prompt"><button type="button" data-copy="p1">Copy</button><pre id="p1">I&#x27;m attaching a discussion export from my Brightspace grader (a file ending in posts.md). Grade every student in it and give me a JSON file that my grader can load. Follow these rules exactly.
 
-Write the criterion comments and overall feedback in a warm, encouraging tone, speaking to the student by first name. Keep each criterion comment to one to three sentences about that criterion only.
+1. Use the rubric in the export under &quot;Rubric text as shown on the evaluation page.&quot; Copy each criterion name and level name exactly as written there.
+2. Leave out the timeliness criterion named in the export. My grader scores it from the post times.
+3. Make one entry for each student, with the name spelled exactly as it appears after &quot;Student N of M:&quot;. Skip any student marked CAPTURE FAILED and list them for me.
+4. For each criterion, write a comment of one to three sentences about that criterion only, speaking to the student directly in a warm, encouraging tone.
+5. Write the overall feedback as HTML paragraphs in this order:
+   &lt;p&gt;First name,&lt;/p&gt;
+   one or two short paragraphs about the student&#x27;s posts
+   &lt;p&gt;Please review the rubric for additional information for each grading criteria.&lt;/p&gt;
+   &lt;p&gt;Cindy&lt;/p&gt;
+6. Don&#x27;t write about which final project paper the student chose. My grader adds that comment itself.
+7. If the export says &quot;Paper: NOT IDENTIFIED&quot; for a student, read their posts and add &quot;paper&quot; with one of these exact names: Social Services, Partnership After Prison, Social Media, Child Welfare, HIV/AIDS. Otherwise leave &quot;paper&quot; out.
+8. Set &quot;grade&quot; and &quot;overallLevel&quot; to null, so Brightspace totals the rubric.
+9. Use the JSON shape shown under &quot;Instructions for Claude&quot; in the export, with &quot;topic&quot; set to the discussion name and every student in the &quot;students&quot; list.
 
-Give me the JSON as a downloadable .json file. Then list any student you were unsure about and why.</pre></div>
+Save the result as a downloadable file named grades.json. After the file, list any students you were unsure about and why.</pre></div>
     <h3 class="opt">Assignment prompt</h3>
-    <div class="prompt"><button type="button" data-copy="p2">Copy</button><pre id="p2">Attached are the assignment export from my Brightspace grader, the students&#x27; submission zips, and the assignment directions. Grade every student in the export with the rubric in the document, following the &quot;Instructions for Claude&quot; section.
+    <div class="prompt"><button type="button" data-copy="p2">Copy</button><pre id="p2">I&#x27;m attaching an assignment export from my Brightspace grader (the zip ending in submissions.zip, or the .md file inside it), each student&#x27;s submission zip, and the assignment directions. Grade every student and give me a JSON file that my grader can load. Follow these rules exactly.
 
-Write the criterion comments and overall feedback in a warm, encouraging tone, speaking to the student by first name. Keep each criterion comment to one to three sentences about that criterion only.
+1. Use the rubric in the export under &quot;Rubric text as shown on the evaluation page.&quot; Copy each criterion name and level name exactly as written there.
+2. Grade only the students marked SUBMITTED, using their files and the assignment directions. Skip students marked NO SUBMISSION or CAPTURE FAILED and list them for me. My grader writes the missing work note itself.
+3. Make one entry for each graded student, with the name spelled exactly as it appears after &quot;Student N of M:&quot;.
+4. For each criterion, write a comment of one to three sentences about that criterion only, speaking to the student directly in a warm, encouraging tone.
+5. Write the overall feedback as HTML paragraphs in this order:
+   &lt;p&gt;First name,&lt;/p&gt;
+   one or two short paragraphs about the student&#x27;s work
+   &lt;p&gt;Please review the rubric for additional information for each grading criteria.&lt;/p&gt;
+   &lt;p&gt;Cindy&lt;/p&gt;
+6. Don&#x27;t mention lateness or the late penalty. My grader adds the penalty sentence itself.
+7. Set &quot;grade&quot; and &quot;overallLevel&quot; to null, so Brightspace totals the rubric.
+8. Use the JSON shape shown under &quot;Instructions for Claude&quot; in the export, with &quot;topic&quot; set to the assignment name and every graded student in the &quot;students&quot; list.
 
-Give me the JSON as a downloadable .json file. Then list any student you were unsure about and why.</pre></div>
-    <p class="tip">You don't need to tell Claude about the timeliness score, the late penalty or the final project paper comment. The grader handles those itself. Add anything else Claude should know to the end of the prompt, such as "be stricter on APA citations."</p>
+Save the result as a downloadable file named grades.json. After the file, list any students you were unsure about and why.</pre></div>
+    <p class="tip">Paste the prompt exactly as it is. The rules tell Claude how to name everything so the grader can match it. To add your own grading notes, such as "be stricter on APA citations," put them on a new line at the end.</p>
   </section>
 
   <section class="step">
@@ -143,7 +166,7 @@ Give me the JSON as a downloadable .json file. Then list any student you were un
     <ol>
       <li>Read the list of students Claude was unsure about, and skim the scores.</li>
       <li>To change something, just tell Claude, for example "Give Jordan Meets Expectations on Engagement and update the JSON." Ask for a new .json file each time you make changes.</li>
-      <li>Download the final .json file.</li>
+      <li>Download the final <strong>grades.json</strong> file. If Claude shows the JSON in the chat instead of as a file, reply "Please give me that as a downloadable grades.json file."</li>
     </ol>
   </section>
 
