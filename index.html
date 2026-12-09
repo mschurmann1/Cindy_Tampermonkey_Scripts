@@ -150,7 +150,7 @@ fetch('scripts.json',{cache:'no-store'}).then(r=>{ if(!r.ok) throw new Error(r.s
     if(s.summary) card.appendChild(el('p',null,s.summary));
     if(s.steps && s.steps.length){ card.appendChild(el('h3',null,'How to use it')); const ol=el('ol'); s.steps.forEach(t=>ol.appendChild(el('li',null,t))); card.appendChild(ol); }
     if(s.note) card.appendChild(el('p','cnote',s.note));
-    const act=el('div','actions'); const a=el('a','primary','Install '+s.name); a.href=s.file; act.appendChild(a); card.appendChild(act);
+    const act=el('div','actions'); const a=el('a','primary','Install '+s.name); a.href=s.file; act.appendChild(a); if(s.guide){ const g=el('a','link',s.guide.text); g.href=s.guide.href; act.appendChild(g); } card.appendChild(act);
     box.appendChild(card);
     fetch(s.file,{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{ const m=t.match(/@version\s+(\S+)/); if(m) pill.textContent='version '+m[1]; else pill.remove(); }).catch(()=>pill.remove());
   });

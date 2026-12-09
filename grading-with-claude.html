@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Grading with Claude</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F4F6F9; --surface:#FFFFFF; --ink:#17202B; --muted:#5A6676; --line:#D6DCE4;
+  --navy:#0C2340; --orange:#E5541C; --orange-soft:#FDEDE5; --flag:#9A5B00; --flag-bg:#FFF4D6; --ok:#1D6B45;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E151D; --surface:#16202B; --ink:#E6EBF1; --muted:#9AA6B5; --line:#2A3847;
+    --navy:#BFD0E6; --orange:#F47A4A; --orange-soft:#3A2419; --flag:#F2C265; --flag-bg:#382C10; --ok:#6FCF9C;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E151D; --surface:#16202B; --ink:#E6EBF1; --muted:#9AA6B5; --line:#2A3847;
+  --navy:#BFD0E6; --orange:#F47A4A; --orange-soft:#3A2419; --flag:#F2C265; --flag-bg:#382C10; --ok:#6FCF9C;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Public Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:820px;margin:0 auto;padding:32px 20px 64px}
+.back{display:inline-block;margin-bottom:14px;color:var(--orange);font-weight:600;text-decoration:none;font-size:.9rem}
+.back:hover{text-decoration:underline}
+h1{font-size:1.75rem;line-height:1.2;margin:0 0 6px;color:var(--navy);font-weight:700;letter-spacing:-0.01em}
+.lede{margin:0 0 18px;color:var(--muted);max-width:70ch}
+h2{font-size:1.1rem;margin:0 0 4px;font-weight:600}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:18px}
+.step > p.hint{margin:0 0 6px;color:var(--muted);font-size:.9rem}
+ol{margin:10px 0 0;padding-left:22px}
+li{margin:10px 0}
+ul{margin:6px 0 0;padding-left:20px}
+ul li{margin:4px 0}
+.ui{font-weight:600;color:var(--navy)}
+a{color:var(--orange)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+figure{margin:10px 0 4px}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;background:#fff}
+.note{margin:0 0 18px;padding:12px 14px;background:var(--flag-bg);color:var(--flag);border-radius:8px;font-size:.9rem}
+.codebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 8px}
+button.primary,a.primary{font:inherit;font-weight:600;font-size:.9rem;padding:9px 16px;border-radius:8px;border:0;background:var(--orange);color:#fff;cursor:pointer;text-decoration:none}
+a.secondary{font-weight:600;font-size:.9rem}
+.copied{color:var(--ok);font-size:.88rem;font-weight:600}
+pre{margin:0;max-height:260px;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre}
+.update{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:10px;padding:18px 20px;margin:0 0 18px}
+.update h2{color:var(--navy)}
+.update p.what{margin:4px 0 0;color:var(--muted);font-size:.92rem}
+.update ol{margin-top:8px}
+.update li{margin:7px 0}
+.update .jump{margin:14px 0 0}
+.update kbd,.updnote kbd{font:600 .82rem ui-monospace,Consolas,monospace;padding:1px 5px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+#newscript{scroll-margin-top:16px}
+#newscript:target{box-shadow:0 0 0 3px var(--orange-soft);border-radius:8px}
+.updnote{margin:10px 0 0;padding:10px 12px;background:var(--orange-soft);border-radius:8px;font-size:.88rem}
+.updnote a{font-weight:600}
+.step .jump{margin:10px 0 4px}
+h3.opt{margin:18px 0 6px;font-size:1rem;color:var(--navy)}
+.jump a.reset{display:inline-block;padding:8px 14px;border:1px solid var(--line);border-radius:8px;font-weight:600;text-decoration:none}
+
+.cards{display:grid;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:10px;padding:20px;scroll-margin-top:16px}
+.card:target{box-shadow:0 0 0 3px var(--orange-soft)}
+.card h2{color:var(--navy);font-size:1.2rem;margin:0 0 2px;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.card .vpill{font-size:.78rem;font-weight:600;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
+.card .where{margin:0 0 10px;color:var(--muted);font-size:.9rem}
+.card h3{margin:14px 0 2px;font-size:.92rem}
+.card p{margin:6px 0}
+.card .actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:14px}
+.card .actions a.link{font-weight:600;font-size:.9rem}
+.first{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--orange);border-radius:10px;padding:16px 20px;margin:0 0 18px}
+.first h2{color:var(--navy);margin:0 0 4px}
+.first p{margin:4px 0;font-size:.92rem}
+.first ol{margin-top:6px}
+.first li{margin:6px 0}
+.next{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:10px;padding:16px 20px}
+.next h2{color:var(--navy)}
+@media (max-width:600px){main{padding:20px 14px 48px} h1{font-size:1.4rem}}
+.card ol{margin-top:6px}
+.card .cnote{margin:10px 0 0;padding:10px 12px;background:var(--flag-bg);color:var(--flag);border-radius:8px;font-size:.88rem}
+code{font:600 .85rem ui-monospace,Consolas,monospace}
+.loaderr{padding:14px;background:var(--flag-bg);color:var(--flag);border-radius:8px}
+.prompt{position:relative;margin:10px 0 4px}
+.prompt pre{white-space:pre-wrap;max-height:none;padding-top:40px;font:13px/1.5 ui-monospace,Consolas,monospace}
+.prompt button{position:absolute;top:8px;right:8px;font:600 .8rem "Public Sans",system-ui,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--navy);cursor:pointer}
+.tip{margin:10px 0 0;padding:10px 12px;background:var(--orange-soft);border-radius:8px;font-size:.9rem}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="index.html">&larr; Cindy's Tampermonkey Scripts</a>
+  <h1>Grading with Claude</h1>
+  <p class="lede">How the SNHU Brightspace Grader and Claude work together. The grader collects the students' work into one document. Claude grades it and writes a JSON file. The grader then reads that file and fills in the rubric, grade and feedback for each student.</p>
+  <p class="note">Before you start, check that SNHU allows sharing student work with an AI tool, and follow its policy.</p>
+
+  <section class="step">
+    <h2>1. Collect the students' work</h2>
+    <ol>
+      <li>In Brightspace, open the discussion or assignment and go to the evaluation page for the first student (user 1).</li>
+      <li>In the grader panel at the bottom left, enter the due date.</li>
+      <li>For a final project discussion, make sure <span class="ui">add the final project paper comment</span> is ticked.</li>
+      <li>Click <span class="ui">Collect All</span>. The script moves through every student by itself. Leave the tab alone until it finishes.</li>
+      <li>When it is done, it downloads the export:
+        <ul>
+          <li><strong>Discussion:</strong> one file ending in <strong>posts.md</strong>.</li>
+          <li><strong>Assignment:</strong> a zip ending in <strong>submissions.zip</strong>. Brightspace may also download a separate zip for each student. Keep all of them.</li>
+        </ul></li>
+    </ol>
+    <p class="tip">If one student's work didn't load, the export marks them <strong>CAPTURE FAILED</strong>. Open that student and click <span class="ui">Collect This Student</span>.</p>
+  </section>
+
+  <section class="step">
+    <h2>2. Ask Claude to grade</h2>
+    <ol>
+      <li>Go to <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> and start a new chat.</li>
+      <li>Attach the export. For an assignment, also attach the student zips and the assignment directions.</li>
+      <li>Copy the matching prompt below, paste it into the chat, and send it.</li>
+    </ol>
+    <h3 class="opt">Discussion prompt</h3>
+    <div class="prompt"><button type="button" data-copy="p1">Copy</button><pre id="p1">Attached is the discussion export from my Brightspace grader. Grade every student in it with the rubric in the document, following the &quot;Instructions for Claude&quot; section.
+
+Write the criterion comments and overall feedback in a warm, encouraging tone, speaking to the student by first name. Keep each criterion comment to one to three sentences about that criterion only.
+
+Give me the JSON as a downloadable .json file. Then list any student you were unsure about and why.</pre></div>
+    <h3 class="opt">Assignment prompt</h3>
+    <div class="prompt"><button type="button" data-copy="p2">Copy</button><pre id="p2">Attached are the assignment export from my Brightspace grader, the students&#x27; submission zips, and the assignment directions. Grade every student in the export with the rubric in the document, following the &quot;Instructions for Claude&quot; section.
+
+Write the criterion comments and overall feedback in a warm, encouraging tone, speaking to the student by first name. Keep each criterion comment to one to three sentences about that criterion only.
+
+Give me the JSON as a downloadable .json file. Then list any student you were unsure about and why.</pre></div>
+    <p class="tip">You don't need to tell Claude about the timeliness score, the late penalty or the final project paper comment. The grader handles those itself. Add anything else Claude should know to the end of the prompt, such as "be stricter on APA citations."</p>
+  </section>
+
+  <section class="step">
+    <h2>3. Check Claude's grading</h2>
+    <ol>
+      <li>Read the list of students Claude was unsure about, and skim the scores.</li>
+      <li>To change something, just tell Claude, for example "Give Jordan Meets Expectations on Engagement and update the JSON." Ask for a new .json file each time you make changes.</li>
+      <li>Download the final .json file.</li>
+    </ol>
+  </section>
+
+  <section class="step">
+    <h2>4. Fill the grades in Brightspace</h2>
+    <ol>
+      <li>Go back to the evaluation page and open the first student.</li>
+      <li>Drag the .json file onto the grader panel, or click <span class="ui">Load JSON</span> and choose it. The panel should say <strong>Loaded</strong> and the number of students.</li>
+      <li>Click <span class="ui">Fill This Student</span>. The panel fills the rubric, comments, grade and feedback, then lists what it did.</li>
+      <li>Read it over, make any changes, then click <span class="ui">Save Draft</span> or <span class="ui">Publish</span> yourself. The grader never publishes for you.</li>
+      <li>Go to the next student. To have each student filled as you arrive, tick <span class="ui">auto fill on next student</span>.</li>
+    </ol>
+    <p class="tip">If the panel says <strong>No JSON entry</strong> for a student, the name in the JSON doesn't match Brightspace. Ask Claude to use each student's name exactly as written in the export, and download the file again.</p>
+  </section>
+
+  <section class="next">
+    <h2>Something not working?</h2>
+    <p>Take a screenshot of the grader panel, including its status message, and send it to Matthew.</p>
+  </section>
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>{
+  const t=document.getElementById(b.dataset.copy).textContent;
+  const done=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1600);};
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(done).catch(()=>{}); 
+}));
+</script>
+</body>
+</html>

@@ -8,10 +8,14 @@
       "Open the first student on the discussion or assignment evaluation page.",
       "Enter the due date in the panel, then click Collect All (or Collect This Student).",
       "For a final project discussion, make sure add the final project paper comment is ticked. It is ticked automatically when the discussion name includes Final Project.",
-      "Click Download Doc and use the document to write the grades as a JSON file.",
+      "Click Download Doc if it didn't download on its own, then have Claude grade it and write the JSON file. See Grading with Claude for the steps and prompts.",
       "Click Load JSON, then Fill This Student. Turn on auto fill on next student to fill each student as you move through the list."
     ],
-    "note": "With the paper comment ticked, the script reads each student's own posts to tell which paper they chose (Social Services, Partnership After Prison, Social Media, Child Welfare or HIV/AIDS) and adds that paper's comment after the greeting. If it can't tell, the fill report says so and no paper comment is added."
+    "note": "With the paper comment ticked, the script reads each student's own posts to tell which paper they chose (Social Services, Partnership After Prison, Social Media, Child Welfare or HIV/AIDS) and adds that paper's comment after the greeting. If it can't tell, the fill report says so and no paper comment is added.",
+    "guide": {
+      "text": "Grading with Claude: step by step",
+      "href": "grading-with-claude.html"
+    }
   },
   {
     "file": "ancora-math.user.js",
