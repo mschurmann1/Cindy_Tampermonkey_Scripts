@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SNHU Brightspace Grader (Cindy)
 // @namespace    mschurmann.snhu.cindy
-// @version      2.7.2
+// @version      2.7.3
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
 // @description  Brightspace evaluation pages (discussions and assignments): walk every student, collect their posts with on time / late flags into one document, then fill the rubric, grade and feedback from a JSON file.
@@ -19,7 +19,7 @@
   'use strict';
 
   // Name used to sign feedback and missing work notes. Change it here if needed.
-  const SIGNATURE = 'Professor Roberts';
+  const SIGNATURE = 'Cindy';
   const SIG_RE = new RegExp('<p[^>]*>\\s*' + SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*<\\/p>', 'i');
 
   // Final project papers. When the paper comment box is ticked for a discussion, the script finds

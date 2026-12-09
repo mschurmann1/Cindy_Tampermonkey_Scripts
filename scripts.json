@@ -3,7 +3,7 @@
     "file": "snhu-brightspace-grader.user.js",
     "name": "SNHU Brightspace Grader",
     "runs": "Brightspace evaluation pages for discussions and assignments.",
-    "summary": "Adds a grader panel at the bottom left of the evaluation page. It collects each student's posts or submissions, with on time and late flags, into one document to grade from, then fills the rubric, grade and feedback from a JSON file. Feedback is signed Professor Roberts.",
+    "summary": "Adds a grader panel at the bottom left of the evaluation page. It collects each student's posts or submissions, with on time and late flags, into one document to grade from, then fills the rubric, grade and feedback from a JSON file. Feedback is signed Cindy.",
     "steps": [
       "Open the first student on the discussion or assignment evaluation page.",
       "Enter the due date in the panel, then click Collect All (or Collect This Student).",
