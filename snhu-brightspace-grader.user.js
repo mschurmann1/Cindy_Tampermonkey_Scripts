@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SNHU Brightspace Grader (Cindy)
 // @namespace    mschurmann.snhu.cindy
-// @version      2.7.0
+// @version      2.7.2
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/snhu-brightspace-grader.user.js
 // @description  Brightspace evaluation pages (discussions and assignments): walk every student, collect their posts with on time / late flags into one document, then fill the rubric, grade and feedback from a JSON file.
@@ -1635,9 +1635,9 @@
           <button id="dg-load">Load JSON</button><button class="pri" id="dg-fill">Fill This Student</button>
           <label style="display:inline"><input type="checkbox" id="dg-auto"> auto fill on next student</label>
         </div>
-        <div class="dz">drag the JSON file here, or drag downloaded student zips here to combine them with the export</div>
+        <div class="dz" id="dg-dz">drag the JSON file here, or drag downloaded student zips here to combine them with the export</div>
         <div><button id="dg-diag">Diagnose Page</button></div>
-        <input type="file" id="dg-file" accept=".json,application/json" style="display:none">
+        <input type="file" id="dg-file" accept=".json,.txt,application/json,text/plain" style="display:none">
       </div>`;
     document.body.appendChild(panel);
     statusEl = panel.querySelector('#dg-status');
@@ -1650,6 +1650,7 @@
       $('#dg-paper').checked = paperOn(t);
       $('#dg-paper').onchange = e => GM_setValue(paperKey(t), e.target.checked);
     }
+    if (getContext().mode !== 'assignment') $('#dg-dz').textContent = 'drag the JSON file here';
     if (getContext().mode === 'assignment') {
       $('#dg-title').textContent = 'Assignment Grader';
       $('#dg-sec1').textContent = '1. Collect submissions';
@@ -1689,13 +1690,25 @@
     const loadJsonFile = async f => {
       if (!f) return;
       try {
-        const data = JSON.parse(await f.text());
+        const data = JSON.parse((await f.text()).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
         if (!data || !Array.isArray(data.students)) throw new Error('no "students" list found');
         GM_setValue(K.json, data);
         status(`Loaded ${data.students.length} students for "${data.topic || 'unknown topic'}" from ${f.name}.`);
       } catch (err) { status('That file is not valid grading JSON: ' + err.message); }
     };
     $('#dg-file').onchange = async e => { await loadJsonFile(e.target.files[0]); e.target.value = ''; };
+    // Grading JSON saved without a .json ending (for example .txt): recognize it by its contents.
+    const findGradingJson = async list => {
+      for (const f of list) {
+        if (f.size > 5 * 1048576 || /\.(zip|pdf|docx?|xlsx?|pptx?|png|jpe?g|gif)$/i.test(f.name)) continue;
+        try {
+          let t = (await f.text()).trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+          const d = JSON.parse(t);
+          if (d && Array.isArray(d.students)) return new File([t], f.name, { type: 'application/json' });
+        } catch (e) { /* not JSON */ }
+      }
+      return null;
+    };
 
     // Drag and drop: drop the JSON file anywhere on the panel.
     const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
@@ -1709,8 +1722,14 @@
       depth = 0; panel.classList.remove('drop');
       panel.classList.remove('min');
       const files = Array.from(e.dataTransfer.files || []);
-      const json = files.find(x => /\.json$/i.test(x.name));
+      const json = files.find(x => /\.json$/i.test(x.name)) || await findGradingJson(files);
       if (json) { await loadJsonFile(json); return; }
+      // Combining downloaded files into one zip is only for assignments. On a discussion,
+      // a stray drop (for example a .md dragged past the panel) must not build a zip.
+      if (getContext().mode !== 'assignment' || loadCap().mode !== 'assignment') {
+        status('That file is not grading JSON (it needs a "students" list). Nothing was loaded or downloaded.');
+        return;
+      }
       await combineDropped(files);
     });
     $('#dg-fill').onclick = fillCurrent;
