@@ -40,5 +40,18 @@
       "Review the panel and type the First Post comment, which is left blank on purpose.",
       "Click Submit to save. Nothing is saved until you do."
     ]
+  },
+  {
+    "file": "seward-discussions.user.js",
+    "name": "Seward Discussions",
+    "runs": "Canvas SpeedGrader at Seward County Community College, on graded discussions.",
+    "summary": "Adds Full Credit, Score Rubric, Zero Credit, Due Dates, Export for Claude and Export Rubric Scores. Export for Claude collects the rubric, the prompt and every student's posts with on time and late flags. Score Rubric fills the rubric and row comments from Claude's JSON, sets the Timeliness row from the post times, and posts the overall comment signed Cindy.",
+    "steps": [
+      "Open SpeedGrader for a graded discussion and click Due Dates to check the initial post (Thursday) and replies (Sunday) dates.",
+      "Click Export for Claude. Give the downloaded file to Claude and ask it to grade. It returns a scores .json file.",
+      "Click Score Rubric, then Scores, and drop in the .json file once for that discussion.",
+      "For each student, open Score Rubric, click Prefill, review, then click Submit. The overall comment is posted for you."
+    ],
+    "note": "Discussion #0 adds a welcome to the overall comment, and Discussion #4 Course Reflection adds a thank you. Zero Credit posts that discussions are not accepted late."
   }
 ]
