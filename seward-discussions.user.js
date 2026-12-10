@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Rubric Toolbar (Seward Discussions, Cindy)
 // @namespace    mschurmann.seward.cindy
-// @version      1.0.0
+// @version      1.1.0
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/seward-discussions.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/seward-discussions.user.js
 // @description  Seward County Community College Canvas SpeedGrader toolbar for graded discussions. Export for Claude pulls the rubric and every student's posts with on time and late flags. Score Rubric fills the rubric and row comments from Claude's JSON (Prefill and Scores), sets the Timeliness row from the post times, and posts the overall comment.
@@ -24,6 +24,10 @@
  *        Overall comment starts with the student's first name. Discussion #0 adds a welcome,
  *        Discussion #4 Course Reflection adds a thank you and best of luck. Zero Credit posts
  *        "I did not find your ... Unfortunately, discussions are not accepted late."
+ * 1.1.0  Discussions with checkpoints (Reply to Topic and Required Replies): Canvas does not grade
+ *        these from the rubric, so every save now also fills both grade boxes. Comprehension and
+ *        Timeliness make up Reply to Topic; the other rubric rows make up Required Replies. Each box
+ *        gets the share of its rows earned, times its points. Due dates come from the two checkpoints.
  *        Cindy's copy: comments are signed Cindy, and updates come from her site.
  */
 
@@ -34,6 +38,7 @@
     var REPLY_DAYS_AFTER_INITIAL = 3;   // Thursday initial post, Sunday replies
     var ONE_DAY_LATE_POINTS = 5.5;      // Timeliness points from 6am the day after the due date to 6am the next day
     var TIMELINESS_MATCH = /timel/i;    // Rubric row set from the post times
+    var TOPIC_ROW_MATCH = /comprehen|timel/i;  // Rows that make up Reply to Topic; every other row makes up Required Replies
     var TOOLBAR_ID = 'seward_toolbar';
     var FLASH_KEY = 'sewardCindyToolbarFlash';
     var LOG = '[SewardToolbar]';
@@ -106,7 +111,7 @@
     function loadAssignment() {
         if (assignmentCache) return assignmentCache;
         var i = ids();
-        assignmentCache = getJSON('/api/v1/courses/' + i.course + '/assignments/' + i.assign).then(function (r) { return r.data; });
+        assignmentCache = getJSON('/api/v1/courses/' + i.course + '/assignments/' + i.assign + '?include[]=checkpoints').then(function (r) { return r.data; });
         assignmentCache.catch(function () { assignmentCache = null; });
         return assignmentCache;
     }
@@ -165,6 +170,13 @@
             var saved = JSON.parse(localStorage.getItem(dueKey()) || 'null');
             if (saved && saved.initial) return { initial: new Date(saved.initial), replies: new Date(saved.replies), saved: true };
         } catch (e) { /* ignore */ }
+        var cps = checkpointsOf(a);
+        var topicCp = cps.filter(function (c) { return c.tag === 'reply_to_topic'; })[0];
+        var entryCp = cps.filter(function (c) { return c.tag === 'reply_to_entry'; })[0];
+        if (topicCp && topicCp.due_at) {
+            var t0 = new Date(topicCp.due_at);
+            return { initial: t0, replies: entryCp && entryCp.due_at ? new Date(entryCp.due_at) : new Date(t0.getTime() + REPLY_DAYS_AFTER_INITIAL * DAY), saved: false };
+        }
         if (!a.due_at) return { initial: null, replies: null, saved: false };
         var d = new Date(a.due_at);
         if (d.getDay() === 0) return { initial: new Date(d.getTime() - REPLY_DAYS_AFTER_INITIAL * DAY), replies: d, saved: false };
@@ -296,6 +308,27 @@
         return loadEntries(a).then(function (entries) { return studentPosts(userId, entries, due); });
     }
 
+    // ---- Checkpoints (Reply to Topic and Required Replies) ----
+    // Canvas does not grade a checkpointed discussion from its rubric, so each checkpoint
+    // gets its own grade: the share of its rubric rows earned, times its points.
+    function checkpointsOf(a) { return (a.has_sub_assignments && a.checkpoints) ? a.checkpoints : []; }
+    function cpLabel(tag) { return tag === 'reply_to_entry' ? 'Required Replies' : 'Reply to Topic'; }
+    function rowTag(c) { return TOPIC_ROW_MATCH.test(c.description || '') ? 'reply_to_topic' : 'reply_to_entry'; }
+    // pointsById: { criterionId: points }. Returns [{ tag, name, points, possible, note }]
+    function checkpointGrades(a, pointsById) {
+        var rows = a.rubric || [];
+        var all = rows.reduce(function (t, c) { return t + maxPts(c); }, 0);
+        var allEarned = rows.reduce(function (t, c) { return t + (Number(pointsById[c.id]) || 0); }, 0);
+        return checkpointsOf(a).map(function (cp) {
+            var mine = rows.filter(function (c) { return rowTag(c) === cp.tag; });
+            var poss = mine.reduce(function (t, c) { return t + maxPts(c); }, 0);
+            var earned = mine.reduce(function (t, c) { return t + (Number(pointsById[c.id]) || 0); }, 0);
+            var share = poss ? earned / poss : (all ? allEarned / all : 0);
+            return { tag: cp.tag, name: cpLabel(cp.tag), possible: cp.points_possible, points: round2(share * (cp.points_possible || 0)),
+                note: poss ? '' : 'no rubric rows count toward it, so it uses the whole rubric' };
+        });
+    }
+
     // ---- Due Dates box ----
     function toLocalInput(d) {
         if (!d) return '';
@@ -377,7 +410,8 @@
         var params = new URLSearchParams();
         var rubric = assignment.rubric || [];
         var tRow = timelinessRow(assignment);
-        var total = 0, possible = 0;
+        var total = 0, possible = 0, ptsById = {};
+        var cps = checkpointsOf(assignment);
         params.append('rubric_assessment[assessment_type]', 'grading');
         for (var k = 0; k < rubric.length; k++) {
             var c = rubric[k], pts, rid = null, com = '';
@@ -394,11 +428,14 @@
                 pts = r ? r.points : (mode === 'full' ? maxPts(c) : 0); rid = r ? r.id : null;
             }
             total += Number(pts) || 0;
+            ptsById[c.id] = Number(pts) || 0;
             params.append('rubric_assessment[' + c.id + '][points]', pts);
             if (rid) params.append('rubric_assessment[' + c.id + '][rating_id]', rid);
             params.append('rubric_assessment[' + c.id + '][comments]', com);
         }
-        if (!assignment.use_rubric_for_grading) params.append('submission[posted_grade]', round2(total));
+        // A checkpointed discussion is graded through its two checkpoints, never the parent.
+        if (!cps.length && !assignment.use_rubric_for_grading) params.append('submission[posted_grade]', round2(total));
+        var cpGrades = cps.length ? checkpointGrades(assignment, ptsById) : [];
         var subUrl = '/api/v1/courses/' + i.course + '/assignments/' + i.assign + '/submissions/' + studentId;
         var put = function (body) {
             return fetch(subUrl, {
@@ -416,6 +453,19 @@
             var already = (sub.submission_comments || []).some(function (cm) { return norm(cm.comment) === norm(text); });
             return put(params).then(function (r) {
                 if (!r.ok) throw new Error('Save failed (' + r.status + ')');
+                // Fill the Reply to Topic and Required Replies boxes, one after the other.
+                return cpGrades.reduce(function (chain, g) {
+                    return chain.then(function () {
+                        var gp = new URLSearchParams();
+                        gp.append('sub_assignment_tag', g.tag);
+                        gp.append('submission[posted_grade]', g.points);
+                        return put(gp).then(function (gr) {
+                            if (!gr.ok) throw new Error('Rubric saved, but the ' + g.name + ' grade was not (status ' + gr.status + '). Enter it by hand: ' + g.points);
+                            label += ', ' + g.name + ' ' + g.points + ' of ' + g.possible;
+                        });
+                    });
+                }, Promise.resolve());
+            }).then(function () {
                 if (already) return label + ', comment was already there';
                 var cp = new URLSearchParams();
                 cp.append('comment[text_comment]', text);
@@ -481,9 +531,15 @@
             var state = {}, comments = {}, rowBoxes = {};
             var totalEl = document.createElement('div');
             function updateTotal() {
-                var t = 0, done = 0;
-                rows.forEach(function (c) { if (state[c.id]) { t += Number(state[c.id].points) || 0; done++; } });
-                totalEl.textContent = 'Total: ' + round2(t) + ' / ' + maxTotal + '   (' + done + ' of ' + rows.length + ' rows scored)';
+                var t = 0, done = 0, byId = {};
+                rows.forEach(function (c) { if (state[c.id]) { t += Number(state[c.id].points) || 0; byId[c.id] = state[c.id].points; done++; } });
+                var txt = 'Rubric total: ' + round2(t) + ' / ' + maxTotal + '   (' + done + ' of ' + rows.length + ' rows scored)';
+                if (checkpointsOf(a).length) {
+                    txt += '\nGrade boxes: ' + checkpointGrades(a, byId).map(function (g) {
+                        return g.name + ' ' + g.points + ' / ' + g.possible + (g.note ? ' (' + g.note + ')' : '');
+                    }).join(',  ');
+                }
+                totalEl.textContent = txt;
             }
             rows.forEach(function (c) {
                 var box = document.createElement('div');
@@ -494,6 +550,12 @@
                 title.style.cssText = 'font-weight:600;margin-bottom:6px';
                 title.textContent = c.description + ' (' + maxPts(c) + ' pts)';
                 box.appendChild(title);
+                if (checkpointsOf(a).length) {
+                    var cpWrap = document.createElement('div');
+                    cpWrap.style.cssText = 'font-size:12px;color:#555;margin:-2px 0 6px';
+                    cpWrap.textContent = 'Counts toward ' + cpLabel(rowTag(c));
+                    box.appendChild(cpWrap);
+                }
                 var btnRow = document.createElement('div');
                 btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;align-items:center';
                 var input = document.createElement('input');
@@ -528,7 +590,7 @@
                 box.appendChild(ta);
                 panel.appendChild(box);
             });
-            totalEl.style.cssText = 'border-top:1px solid #ddd;padding-top:8px;font-weight:600';
+            totalEl.style.cssText = 'border-top:1px solid #ddd;padding-top:8px;font-weight:600;white-space:pre-wrap';
             panel.appendChild(totalEl); updateTotal();
 
             // Timeliness row from the post times; runs when the panel opens and again after Prefill.
