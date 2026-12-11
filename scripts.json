@@ -25,7 +25,7 @@
     "steps": [
       "Open the first student on the assignment evaluation page.",
       "Click Collect All (or Collect This Student). No due date is needed.",
-      "Have Claude grade the export and write the JSON file. The assignment prompt on Grading with Claude works here too.",
+      "Give Claude the export (the .md file, inside the submissions zip) with the student files and assignment directions, and paste the Maine assignment prompt from Grading with Claude. Claude returns a grades.json file.",
       "Click Load JSON, then Fill This Student. Turn on auto fill on next student to fill each student as you move through the list."
     ],
     "note": "Students with no submission are skipped and nothing is written for them. It runs only on courses.maine.edu, and the SNHU grader runs only on learn.snhu.edu, so the two panels never appear together.",

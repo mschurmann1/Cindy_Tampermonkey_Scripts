@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Maine Brightspace Assignment Grader (Cindy)
 // @namespace    mschurmann.maine.cindy
-// @version      1.0.0
+// @version      1.0.1
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @description  University of Maine Brightspace assignment evaluation pages: walk every student, collect their submissions and files for Claude, then pick the rubric levels from a JSON file and write a short overall feedback note pointing to the rubric.
@@ -803,7 +803,8 @@
     L.push('```');
     L.push('');
     L.push('## Files');
-    L.push(cap.single ? 'The submitted files are in a separate Brightspace zip whose name includes the student.' : 'Each student\'s files are in a zip whose name includes the student, either inside the same zip as this document or downloaded separately by Brightspace. Open each student\'s zip to grade their files.');
+    L.push(cap.single ? 'This is a single student export. The student\'s files are in the same zip as this document, or in a separate Brightspace zip whose name includes the student. There are no other students to wait for.' : 'Each student\'s files are in a zip whose name includes the student, either inside the same zip as this document or downloaded separately by Brightspace. Open each student\'s zip to grade their files.');
+    L.push('The assignment directions are not part of this export. If they are not attached, grade from the rubric alone and say so.');
     L.push('');
     L.push('## Instructions for Claude');
     L.push('Grade every student marked SUBMITTED using the rubric above and their files. Leave students marked NO SUBMISSION out of the JSON.');
@@ -1044,12 +1045,17 @@
       if (!cap.rubricNames || !cap.rubricNames.length) cap.rubricNames = rubricCriteria().map(c => c.name);
       const ev = await waitForEvidence(ctx.mode, 15000);
       const lines = ev.lines;
-      let item, fileMsg = '';
+      let item, fileMsg = '', got = [];
       if (ctx.mode === 'assignment') {
         const subs = parseSubmissions(lines);
         item = { idx: ctx.idx, name: ctx.name, submissions: subs };
-        if (subs.length) fileMsg = await downloadStudentFiles();
-        else fileMsg = 'no submission on this page';
+        if (subs.length && !ev.failed) {
+          status(`Collecting ${ctx.name}: gathering files...`);
+          const r = await fetchStudentFiles(ctx.name);
+          got = r.got;
+          item.filesHow = r.how;
+          item.filesInZip = got.map(f => norm(f.fname).includes(norm(ctx.name)) ? safeName(f.fname) : `${safeName(ctx.name)} - ${safeName(f.fname)}`);
+        } else if (!subs.length) fileMsg = 'no submission on this page';
       } else {
         item = { idx: ctx.idx, name: ctx.name, summary: lines.find(l => /^posts?\s*:/i.test(l)) || '', posts: parsePosts(lines) };
       }
@@ -1059,8 +1065,18 @@
       if (ev.failed) { status(`${ctx.name}: the posts or submission did not load, so nothing was exported. Wait for the page to finish loading and click Collect This Student again.`); return; }
       const one = Object.assign({}, cap, { items: { [ctx.idx]: item }, single: true });
       const base = `${safeName(cap.topic)} ${safeName(ctx.name)}`;
-      download(base + (ctx.mode === 'assignment' ? ' submission.md' : ' posts.md'), cap.mode === 'assignment' ? buildAssignmentDoc(one) : buildDocFrom(one));
-      status(`Collected ${ctx.name}. Export downloaded${fileMsg ? '; files: ' + fileMsg : ''}.`);
+      const doc = buildAssignmentDoc(one);
+      if (got.length) {
+        const entries = [{ name: `${base} submission.md`, data: doc }].concat(got.map((f, k) => ({ name: item.filesInZip[k], data: f.blob })));
+        const zipBlob = await makeZip(entries, (i, n, nm) => status(`Building the zip: adding ${i} of ${n} (${nm})`));
+        saveBlob(zipBlob, `${base} submission.zip`);
+        status(`Collected ${ctx.name}. Downloaded "${base} submission.zip" with the export (.md) and the student's files inside. Give that one zip to Claude.`);
+      } else {
+        download(`${base} submission.md`, doc);
+        if (item.filesHow === 'brightspace') fileMsg = 'Brightspace saved the student\'s files as its own zip, so there are two downloads: the .md export and that zip. If your browser asks whether to allow multiple downloads, choose Allow. Give Claude both files.';
+        else if (item.filesHow === 'none') fileMsg = 'there is no "Download all files" button on this page, so only the .md export was downloaded.';
+        status(`Collected ${ctx.name}. Downloaded "${base} submission.md".${fileMsg ? '\n' + fileMsg : ''}`);
+      }
     } catch (err) {
       status('ERROR: ' + (err && err.message ? err.message : err));
     } finally { running = false; }
