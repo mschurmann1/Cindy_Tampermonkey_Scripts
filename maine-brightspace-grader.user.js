@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Maine Brightspace Assignment Grader (Cindy)
 // @namespace    mschurmann.maine.cindy
-// @version      1.1.0
+// @version      1.1.1
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @description  University of Maine Brightspace assignment evaluation pages: walk every student, collect their submissions and files for Claude, then pick the rubric levels from a JSON file and write a short overall feedback note pointing to the rubric.
@@ -23,10 +23,14 @@
   // Overall feedback for every graded student: first name, Claude's reasons for any points missed
   // (the "missed" text in the JSON), this line, then the signature.
   const FEEDBACK_LINE = 'Please review the rubric for feedback on each grading criterion.';
+  // Used instead of FEEDBACK_LINE when the student earned the top level on every criterion.
+  const FULL_MARKS_LINE = 'Excellent submission! Great work on every part of this assignment.';
   const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const feedbackFor = (name, missed) => {
     const paras = String(missed || '').split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-    return `<p>${String(name || '').split(/\s+/)[0]},</p>` + paras.map(x => `<p>${escHtml(x)}</p>`).join('') + `<p>${FEEDBACK_LINE}</p><p>${SIGNATURE}</p>`;
+    const first = `<p>${String(name || '').split(/\s+/)[0]},</p>`;
+    if (!paras.length) return first + `<p>${FULL_MARKS_LINE}</p><p>${SIGNATURE}</p>`;
+    return first + paras.map(x => `<p>${escHtml(x)}</p>`).join('') + `<p>${FEEDBACK_LINE}</p><p>${SIGNATURE}</p>`;
   };
   const SIG_RE = new RegExp('<p[^>]*>\\s*' + SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*<\\/p>', 'i');
 
@@ -814,8 +818,8 @@
     L.push('## Instructions for Claude');
     L.push('Grade every student marked SUBMITTED using the rubric above and their files. Leave students marked NO SUBMISSION out of the JSON.');
     L.push('Choose a rubric level for each criterion. Do not write criterion comments.');
-    L.push('In "missed", explain why the student lost points, covering only the criteria where they did not get the top level. Write to the student in second person ("You", "Your"), in plain text with no greeting, no signature and no point totals. Give the specific reason for each, for example "Your reflection only covers Project 2, so it does not address the whole course." Leave criteria at the top level out entirely. If the student earned the top level on every criterion, set "missed" to an empty string.');
-    L.push('My script builds the overall feedback from "missed": the first name, your text, a line asking the student to review the rubric, and the signature.');
+    L.push('In "missed", explain why the student lost points, covering only the criteria where they did not get the top level. Write to the student in second person ("You", "Your"), in plain text with no greeting, no signature and no point totals. Give the specific reason for each, for example "Your reflection only covers Project 2, so it does not address the whole course." Leave criteria at the top level out entirely. If the student earned the top level on every criterion, set "missed" to an empty string; my script then writes an excellent work note instead.');
+    L.push('My script builds the overall feedback from "missed": the first name, your text, a line asking the student to review the rubric, and the signature. With full marks it writes the first name, an excellent work note and the signature.');
     L.push('Return one JSON object and nothing else, in this shape:');
     L.push('```json');
     L.push(JSON.stringify({
@@ -1063,7 +1067,7 @@
           got = r.got;
           item.filesHow = r.how;
           item.filesInZip = got.map(f => norm(f.fname).includes(norm(ctx.name)) ? safeName(f.fname) : `${safeName(ctx.name)} - ${safeName(f.fname)}`);
-        } else if (!subs.length) fileMsg = 'no submission on this page';
+        } else if (!subs.length) fileMsg = 'No submission found on this page. Is the file viewer open? Close it to get back to the submission list, then click Collect This Student again.';
       } else {
         item = { idx: ctx.idx, name: ctx.name, summary: lines.find(l => /^posts?\s*:/i.test(l)) || '', posts: parsePosts(lines) };
       }
@@ -1373,7 +1377,7 @@
     status(`Filling ${ctx.name}...`);
     try {
       const subs = parseSubmissions(getPostsLines());
-      if (!subs.length) { rep.push('No submission on this page. Nothing was written.'); return; }
+      if (!subs.length) { rep.push('No submission found on this page. Is the file viewer open? Close it to get back to the submission list, then click Fill This Student again. If the student really did not submit, nothing needs to be done; nothing was written.'); return; }
 
       const data = GM_getValue(K.json, null);
       if (!data) throw new Error('Load the JSON file first.');
@@ -1396,7 +1400,7 @@
       if (!stillHere()) throw new Error('the page moved to another student during the fill; nothing more was written');
       const html = feedbackFor(ctx.name, rec.missed);
       if (norm(htmlText(readFeedbackHtml())) === norm(htmlText(html))) rep.push('OK  Feedback already there');
-      else { const ok = await setFeedback(html); rep.push(`${ok ? 'OK ' : 'MISSED '} Feedback${String(rec.missed || '').trim() ? '' : ' (no missed points, rubric line only)'}`); }
+      else { const ok = await setFeedback(html); rep.push(`${ok ? 'OK ' : 'MISSED '} Feedback${String(rec.missed || '').trim() ? '' : ' (no missed points, excellent work note)'}`); }
       if (onPage.length) {
         await sleep(2500);
         rep.push('Check after filling:');
