@@ -53,5 +53,18 @@
       "For each student, open Score Rubric, click Prefill, review, then click Submit. The overall comment is posted for you."
     ],
     "note": "Discussion #0 adds a welcome to the overall comment, and Discussion #4 Course Reflection adds a thank you. Zero Credit posts that discussions are not accepted late."
+  },
+  {
+    "file": "new-quiz-upload-check.user.js",
+    "name": "New Quiz Upload Check",
+    "runs": "Canvas SpeedGrader on New Quizzes that have File Upload questions and a rubric.",
+    "summary": "Adds Check Uploads and Check All buttons. For each File Upload question it checks whether the student uploaded a file and fills the rubric: the top rating (Complete) when work was uploaded and the lowest rating when it was not. Students with no submission get the lowest rating on every row. Rubric rows named Question 1, Question 2 and so on are matched to the quiz questions with the same numbers.",
+    "steps": [
+      "Open SpeedGrader for the quiz and wait for the student's quiz to finish loading.",
+      "Click Check Uploads to grade the student on screen. The page reloads on the same student so a comment can be added.",
+      "Or click Check All to grade every student at once without clicking Next. It asks before replacing rubric scores that are already there, and asks whether to give zero credit to students with no submission. Click Stop to end early.",
+      "Spot check a few students afterward, then reload SpeedGrader to see the rubrics."
+    ],
+    "note": "The script only checks that a file was uploaded for each question. It does not look at the quality of the work."
   }
 ]
