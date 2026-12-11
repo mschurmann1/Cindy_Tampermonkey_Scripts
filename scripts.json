@@ -2,7 +2,7 @@
   {
     "file": "snhu-brightspace-grader.user.js",
     "name": "SNHU Brightspace Grader",
-    "runs": "Brightspace evaluation pages for discussions and assignments.",
+    "runs": "SNHU Brightspace (learn.snhu.edu) evaluation pages for discussions and assignments.",
     "summary": "Adds a grader panel at the bottom left of the evaluation page. It collects each student's posts or submissions, with on time and late flags, into one document to grade from, then fills the rubric, grade and feedback from a JSON file. Feedback is signed Cindy.",
     "steps": [
       "Open the first student on the discussion or assignment evaluation page.",
@@ -12,6 +12,23 @@
       "Click Load JSON, then Fill This Student. Turn on auto fill on next student to fill each student as you move through the list."
     ],
     "note": "With the paper comment ticked, the script reads each student's own posts to tell which paper they chose (Social Services, Partnership After Prison, Social Media, Child Welfare or HIV/AIDS) and adds that paper's comment after the greeting. If it can't tell, the fill report says so and no paper comment is added.",
+    "guide": {
+      "text": "Grading with Claude: step by step",
+      "href": "grading-with-claude.html"
+    }
+  },
+  {
+    "file": "maine-brightspace-grader.user.js",
+    "name": "Maine Brightspace Assignment Grader",
+    "runs": "University of Maine Brightspace (courses.maine.edu) assignment evaluation pages.",
+    "summary": "Adds a grader panel at the bottom left of the assignment evaluation page. It collects each student's submissions and files into one export to grade from, then picks the rubric levels from a JSON file and writes a short overall feedback note asking the student to review the rubric, signed Cindy. No rubric comments, late penalty or missing work notes.",
+    "steps": [
+      "Open the first student on the assignment evaluation page.",
+      "Click Collect All (or Collect This Student). No due date is needed.",
+      "Have Claude grade the export and write the JSON file. The assignment prompt on Grading with Claude works here too.",
+      "Click Load JSON, then Fill This Student. Turn on auto fill on next student to fill each student as you move through the list."
+    ],
+    "note": "Students with no submission are skipped and nothing is written for them. It runs only on courses.maine.edu, and the SNHU grader runs only on learn.snhu.edu, so the two panels never appear together.",
     "guide": {
       "text": "Grading with Claude: step by step",
       "href": "grading-with-claude.html"
