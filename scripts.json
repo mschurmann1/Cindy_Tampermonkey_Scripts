@@ -21,7 +21,7 @@
     "file": "maine-brightspace-grader.user.js",
     "name": "Maine Brightspace Assignment Grader",
     "runs": "University of Maine Brightspace (courses.maine.edu) assignment evaluation pages.",
-    "summary": "Adds a grader panel at the bottom left of the assignment evaluation page. It collects each student's submissions and files into one export to grade from, then picks the rubric levels from a JSON file and writes a short overall feedback note asking the student to review the rubric, signed Cindy. No rubric comments, late penalty or missing work notes.",
+    "summary": "Adds a grader panel at the bottom left of the assignment evaluation page. It collects each student's submissions and files into one export to grade from, then picks the rubric levels from a JSON file and writes overall feedback that explains, in second person, where the student lost points, followed by a line asking them to review the rubric, signed Cindy. No rubric comments, late penalty or missing work notes.",
     "steps": [
       "Open the first student on the assignment evaluation page.",
       "Click Collect All (or Collect This Student). No due date is needed.",

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Maine Brightspace Assignment Grader (Cindy)
 // @namespace    mschurmann.maine.cindy
-// @version      1.0.1
+// @version      1.1.0
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @description  University of Maine Brightspace assignment evaluation pages: walk every student, collect their submissions and files for Claude, then pick the rubric levels from a JSON file and write a short overall feedback note pointing to the rubric.
@@ -20,9 +20,14 @@
 
   // Name used to sign the overall feedback. Change it here if needed.
   const SIGNATURE = 'Cindy';
-  // Overall feedback for every graded student: first name, this line, then the signature.
+  // Overall feedback for every graded student: first name, Claude's reasons for any points missed
+  // (the "missed" text in the JSON), this line, then the signature.
   const FEEDBACK_LINE = 'Please review the rubric for feedback on each grading criterion.';
-  const feedbackFor = name => `<p>${String(name || '').split(/\s+/)[0]},</p><p>${FEEDBACK_LINE}</p><p>${SIGNATURE}</p>`;
+  const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const feedbackFor = (name, missed) => {
+    const paras = String(missed || '').split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    return `<p>${String(name || '').split(/\s+/)[0]},</p>` + paras.map(x => `<p>${escHtml(x)}</p>`).join('') + `<p>${FEEDBACK_LINE}</p><p>${SIGNATURE}</p>`;
+  };
   const SIG_RE = new RegExp('<p[^>]*>\\s*' + SIGNATURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*<\\/p>', 'i');
 
   // Final project papers. When the paper comment box is ticked for a discussion, the script finds
@@ -808,14 +813,17 @@
     L.push('');
     L.push('## Instructions for Claude');
     L.push('Grade every student marked SUBMITTED using the rubric above and their files. Leave students marked NO SUBMISSION out of the JSON.');
-    L.push('Choose only a rubric level for each criterion. Do not write criterion comments or overall feedback: my script writes the overall feedback itself.');
+    L.push('Choose a rubric level for each criterion. Do not write criterion comments.');
+    L.push('In "missed", explain why the student lost points, covering only the criteria where they did not get the top level. Write to the student in second person ("You", "Your"), in plain text with no greeting, no signature and no point totals. Give the specific reason for each, for example "Your reflection only covers Project 2, so it does not address the whole course." Leave criteria at the top level out entirely. If the student earned the top level on every criterion, set "missed" to an empty string.');
+    L.push('My script builds the overall feedback from "missed": the first name, your text, a line asking the student to review the rubric, and the signature.');
     L.push('Return one JSON object and nothing else, in this shape:');
     L.push('```json');
     L.push(JSON.stringify({
       topic: cap.topic,
       students: [{
         name: 'Exact student name as written in this document',
-        criteria: crit.map(c => ({ criterion: c, level: 'Exact level name from the rubric' }))
+        criteria: crit.map(c => ({ criterion: c, level: 'Exact level name from the rubric' })),
+        missed: 'Your confidence interval ... Your reflection only covers Project 2, so ...'
       }]
     }, null, 2));
     L.push('```');
@@ -1386,9 +1394,9 @@
       }
       await sleep(1500);
       if (!stillHere()) throw new Error('the page moved to another student during the fill; nothing more was written');
-      const html = feedbackFor(ctx.name);
+      const html = feedbackFor(ctx.name, rec.missed);
       if (norm(htmlText(readFeedbackHtml())) === norm(htmlText(html))) rep.push('OK  Feedback already there');
-      else { const ok = await setFeedback(html); rep.push(`${ok ? 'OK ' : 'MISSED '} Feedback`); }
+      else { const ok = await setFeedback(html); rep.push(`${ok ? 'OK ' : 'MISSED '} Feedback${String(rec.missed || '').trim() ? '' : ' (no missed points, rubric line only)'}`); }
       if (onPage.length) {
         await sleep(2500);
         rep.push('Check after filling:');

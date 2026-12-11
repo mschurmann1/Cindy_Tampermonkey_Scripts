@@ -164,8 +164,9 @@ Save the result as a downloadable file named grades.json. After the file, list a
 1. Use the rubric in the export under &quot;Rubric text as shown on the evaluation page.&quot; Copy each criterion name and level name exactly as written there.
 2. Grade only the students marked SUBMITTED, using their files and the assignment directions. Leave out students marked NO SUBMISSION or CAPTURE FAILED and list them for me.
 3. Make one entry for each graded student, with the name spelled exactly as it appears after &quot;Student N of M:&quot;.
-4. Choose only a rubric level for each criterion. Don&#x27;t write criterion comments or overall feedback. My grader writes the overall feedback itself.
-5. Use the JSON shape shown under &quot;Instructions for Claude&quot; in the export, with &quot;topic&quot; set to the assignment name and every graded student in the &quot;students&quot; list.
+4. Choose a rubric level for each criterion. Don&#x27;t write criterion comments.
+5. In &quot;missed&quot;, explain why the student lost points, only for the criteria below the top level. Write to the student as &quot;You&quot; and &quot;Your&quot;, give the specific reason for each, and leave out greetings, signatures and point totals. If the student earned the top level everywhere, leave &quot;missed&quot; empty. My grader adds the first name, a line to review the rubric, and my signature.
+6. Use the JSON shape shown under &quot;Instructions for Claude&quot; in the export, with &quot;topic&quot; set to the assignment name and every graded student in the &quot;students&quot; list.
 
 Save the result as a downloadable file named grades.json. After the file, list any students you were unsure about and why.</pre></div>
     <p class="tip">Paste the prompt exactly as it is. The rules tell Claude how to name everything so the grader can match it. To add your own grading notes, such as "be stricter on APA citations," put them on a new line at the end.</p>
@@ -185,7 +186,7 @@ Save the result as a downloadable file named grades.json. After the file, list a
     <ol>
       <li>Go back to the evaluation page and open the first student.</li>
       <li>Drag the .json file onto the grader panel, or click <span class="ui">Load JSON</span> and choose it. The panel should say <strong>Loaded</strong> and the number of students.</li>
-      <li>Click <span class="ui">Fill This Student</span>. The panel fills the rubric, comments, grade and feedback, then lists what it did. The Maine grader fills the rubric levels and a short note asking the student to review the rubric.</li>
+      <li>Click <span class="ui">Fill This Student</span>. The panel fills the rubric, comments, grade and feedback, then lists what it did. The Maine grader fills the rubric levels and overall feedback explaining where the student lost points, followed by a line asking them to review the rubric.</li>
       <li>Read it over, make any changes, then click <span class="ui">Save Draft</span> or <span class="ui">Publish</span> yourself. The grader never publishes for you.</li>
       <li>Go to the next student. To have each student filled as you arrive, tick <span class="ui">auto fill on next student</span>.</li>
     </ol>
