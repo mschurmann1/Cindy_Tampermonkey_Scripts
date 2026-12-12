@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Maine Brightspace Assignment Grader (Cindy)
 // @namespace    mschurmann.maine.cindy
-// @version      1.1.1
+// @version      1.2.0
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @description  University of Maine Brightspace assignment evaluation pages: walk every student, collect their submissions and files for Claude, then pick the rubric levels from a JSON file and write a short overall feedback note pointing to the rubric.
@@ -672,30 +672,59 @@
     return false;
   }
 
+  // Every control that could move to the next student: Brightspace's iterator items, anything labelled
+  // "Next ..." (but not paging), and buttons whose own text is "Next" or "Next Student".
   function findNextAll() {
+    const textOf = el => deepLines(el, false).join(' ').trim();
     const cands = deepAll(document, el => {
+      if (el.closest && el.closest('#mg-panel')) return false;
       const lbl = labelOf(el);
       if (/^D2L-NAVIGATION-ITERATOR-ITEM$/i.test(el.tagName) && /next/i.test(el.getAttribute('type') || '')) return true;
-      if (!/next/i.test(lbl)) return false;
-      if (/page/i.test(lbl)) return false;
-      return /^(BUTTON|A|D2L-BUTTON-ICON|D2L-NAVIGATION-ITERATOR-ITEM)$/i.test(el.tagName) || el.getAttribute('role') === 'button';
+      const btnLike = /^(BUTTON|A|D2L-BUTTON|D2L-BUTTON-ICON|D2L-BUTTON-SUBTLE|D2L-NAVIGATION-ITERATOR-ITEM)$/i.test(el.tagName) || el.getAttribute('role') === 'button';
+      if (!btnLike) return false;
+      if (/page|file|attachment|document|submission/i.test(lbl)) return false;
+      if (/next/i.test(lbl)) return true;
+      return /^next( student| learner| user)?\s*[>›]?$/i.test(textOf(el));
     }).filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.hasAttribute('disabled'));
-    cands.sort((a, b) => (/student|user|learner/i.test(labelOf(b)) ? 1 : 0) - (/student|user|learner/i.test(labelOf(a)) ? 1 : 0));
+    const score = el => (/^D2L-NAVIGATION-ITERATOR-ITEM$/i.test(el.tagName) ? 2 : 0) + (/student|user|learner/i.test(labelOf(el) + ' ' + textOf(el)) ? 1 : 0);
+    cands.sort((a, b) => score(b) - score(a));
     return cands.filter(isVis);
   }
   function findNext() { return findNextAll()[0] || null; }
+  const describe = el => `<${el.tagName.toLowerCase()}${el.getAttribute('type') ? ' type=' + el.getAttribute('type') : ''}${labelOf(el) ? ' "' + labelOf(el).slice(0, 40) + '"' : ''}>`;
+
+  // Close anything left open over the page (a Brightspace dialog, or the file viewer opened by a download)
+  // so the Next control can be clicked.
+  async function closeOverlays() {
+    let closed = false;
+    const dialogs = deepAll(document, el => /^D2L-DIALOG/i.test(el.tagName) && (el.hasAttribute('opened') || el.opened));
+    for (const d of dialogs) {
+      const x = deepAll(d, el => /^(BUTTON|D2L-BUTTON|D2L-BUTTON-ICON)$/i.test(el.tagName) && /^(close|cancel|ok|done)( dialog)?$/i.test((labelOf(el) || deepLines(el, false).join(' ')).trim()))[0];
+      if (x) { clickEl(x); closed = true; }
+    }
+    const viewerClose = deepAll(document, el => /^(BUTTON|D2L-BUTTON|D2L-BUTTON-ICON|D2L-BUTTON-SUBTLE)$/i.test(el.tagName) && isVis(el) &&
+      /^(close( (file|document|viewer|preview))?|exit (viewer|preview)|back to (the )?(submission|file) list)$/i.test((labelOf(el) || deepLines(el, false).join(' ')).trim()))[0];
+    if (viewerClose) { clickEl(viewerClose); closed = true; }
+    try { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', keyCode: 27, bubbles: true, composed: true })); } catch (e) { /* ignore */ }
+    if (closed) await sleep(1200);
+    return closed;
+  }
 
   // Move to the next student. Brightspace can ignore a click while the current student is still
-  // loading, so retry a few times and alternate between the footer "Next Student" and header "Next".
+  // loading, so retry a few times and alternate between the controls found.
+  let lastNextTried = [];
   async function goNext(ctx) {
+    lastNextTried = [];
     for (let attempt = 0; attempt < 6; attempt++) {
       if (!GM_getValue(K.run, false)) return false;
+      if (attempt === 0 || attempt === 3) await closeOverlays();
       let cands = [];
       for (let w = 0; w < 10 && !cands.length; w++) { cands = findNextAll(); if (!cands.length) await sleep(500); }
-      if (!cands.length) return false;
+      if (!cands.length) { lastNextTried.push('no Next control found on the page'); continue; }
       const btn = cands[attempt % cands.length];
+      lastNextTried.push(describe(btn));
       try { btn.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ }
-      clickEl(btn);
+      if (attempt % 2) { try { pointerSeq(btn, true); } catch (e) { clickEl(btn); } } else clickEl(btn);
       if (await waitForChange(ctx, 8000)) return true;
       status(`Moving to the next student (try ${attempt + 2} of 6)...`);
     }
@@ -772,7 +801,7 @@
         await sleep(800);
         let moved = await goNext(ctx);
         if (!moved) {
-          status(`Captured ${ctx.idx} of ${ctx.total}. Could not move on by itself: click the Next arrow and capture will continue.`);
+          status(`Captured ${ctx.idx} of ${ctx.total}. Could not move on by itself: click the Next arrow and capture will continue, or click Stop to download what has been captured so far.\nTried: ${[...new Set(lastNextTried)].join(', ') || 'nothing'}`);
           moved = await waitForChange(ctx, 300000);
           if (!moved) break;
         }
@@ -780,6 +809,13 @@
     } finally {
       GM_setValue(K.run, false);
       running = false;
+    }
+    const capNow = loadCap();
+    if (!finished && Object.keys(capNow.items || {}).length) {
+      const n = Object.keys(capNow.items).length;
+      if (capNow.mode === 'assignment' && GM_getValue('dg_dlfiles', true)) await downloadZip(capNow);
+      else downloadDoc();
+      status(`Stopped after ${n} of ${capNow.total} students. Downloaded the export for the students captured so far. To finish, open the next student and click Collect All again; students already captured are kept.\n` + (statusEl ? statusEl.textContent : ''));
     }
     if (finished) {
       const cap = loadCap();
