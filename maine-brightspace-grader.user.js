@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Maine Brightspace Assignment Grader (Cindy)
 // @namespace    mschurmann.maine.cindy
-// @version      1.2.0
+// @version      1.2.1
 // @downloadURL  https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @updateURL    https://mschurmann1.github.io/Cindy_Tampermonkey_Scripts/maine-brightspace-grader.user.js
 // @description  University of Maine Brightspace assignment evaluation pages: walk every student, collect their submissions and files for Claude, then pick the rubric levels from a JSON file and write a short overall feedback note pointing to the rubric.
@@ -674,7 +674,17 @@
 
   // Every control that could move to the next student: Brightspace's iterator items, anything labelled
   // "Next ..." (but not paging), and buttons whose own text is "Next" or "Next Student".
+  // Maine's evaluation page uses d2l-button-iterator: an unlabelled <button class="next"> in the header
+  // and <button class="next-only"> in the footer's "Next Student" iterator (the word is only in a tooltip).
+  const iterHost = el => { const r = el.getRootNode && el.getRootNode(); return r && r.host && /^D2L-BUTTON-ITERATOR$/i.test(r.host.tagName) ? r.host : null; };
+  function iteratorNext() {
+    return deepAll(document, el => el.tagName === 'BUTTON' && el.classList && (el.classList.contains('next') || el.classList.contains('next-only')) && !!iterHost(el))
+      .filter(el => !el.disabled && el.getAttribute('aria-disabled') !== 'true' && !el.hasAttribute('disabled') && isVis(el))
+      .sort((a, b) => (iterHost(b).id === 'consistent-evaluation-footer-next-student' ? 1 : 0) - (iterHost(a).id === 'consistent-evaluation-footer-next-student' ? 1 : 0));
+  }
   function findNextAll() {
+    const iter = iteratorNext();
+    if (iter.length) return iter;
     const textOf = el => deepLines(el, false).join(' ').trim();
     const cands = deepAll(document, el => {
       if (el.closest && el.closest('#mg-panel')) return false;
@@ -691,7 +701,7 @@
     return cands.filter(isVis);
   }
   function findNext() { return findNextAll()[0] || null; }
-  const describe = el => `<${el.tagName.toLowerCase()}${el.getAttribute('type') ? ' type=' + el.getAttribute('type') : ''}${labelOf(el) ? ' "' + labelOf(el).slice(0, 40) + '"' : ''}>`;
+  const describe = el => `<${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${iterHost(el) && iterHost(el).id ? ' in #' + iterHost(el).id : ''}${el.getAttribute('type') ? ' type=' + el.getAttribute('type') : ''}${labelOf(el) ? ' "' + labelOf(el).slice(0, 40) + '"' : ''}>`;
 
   // Close anything left open over the page (a Brightspace dialog, or the file viewer opened by a download)
   // so the Next control can be clicked.
