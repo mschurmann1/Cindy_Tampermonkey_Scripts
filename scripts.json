@@ -83,5 +83,18 @@
       "Spot check a few students afterward, then reload SpeedGrader to see the rubrics."
     ],
     "note": "The script only checks that a file was uploaded for each question. It does not look at the quality of the work."
+  },
+  {
+    "file": "rubric-toolbar.user.js",
+    "name": "Rubric Toolbar",
+    "runs": "Canvas SpeedGrader on any assignment with a rubric. It stays hidden on the Learning Unit discussions in MTH1101 and MTH3305, where ANCORA Math or ANCORA Stats takes over.",
+    "summary": "Adds Full Credit, Zero Credit and Export Rubric Scores. Full Credit and Zero Credit fill every rubric row with the top or lowest rating, then reload on the same student so a comment can be added. Export Rubric Scores downloads the class rubric file.",
+    "steps": [
+      "Open SpeedGrader for an assignment with a rubric.",
+      "Click Full Credit or Zero Credit. The rubric saves and the page reloads on the same student.",
+      "Add a comment if needed, then use Canvas's Next button to move on.",
+      "Click Export Rubric Scores any time to download the rubric scores for the whole class."
+    ],
+    "note": "If this toolbar was installed earlier from another site, installing it from here replaces that copy, and later updates come from this page."
   }
 ]
